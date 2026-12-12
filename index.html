@@ -60,7 +60,7 @@
 </head>
 <body>
 <header>
-  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v6</span></h1><span id="sync">불러오는 중…</span>
+  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v6.1</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
@@ -120,6 +120,7 @@
         <button class="btn" id="nextBtn">다음 (Enter)</button>
         <button class="btn sec hidden" id="overrideBtn">사실 맞았어요 (오타)</button>
         <button class="btn sec" id="speakBtn">🔊 발음</button>
+        <select id="quickSpeed" aria-label="읽기 속도" style="min-height:44px"><option value="1">1 매우 느리게</option><option value="2">2 느리게</option><option value="3">3 조금 느리게 (기본)</option><option value="4">4 보통</option><option value="5">5 원어민 속도</option></select>
       </div>
     </div>
   </div>
@@ -211,6 +212,7 @@
         <option value="m2w">한글 뜻 → 영어 쓰기 (스펠링까지 정확히)</option>
         <option value="blank">예문 빈칸 채우기 (한글 뜻 함께 표시)</option>
       </select></td></tr>
+      <tr><td>원어민 읽기 속도</td><td><select id="setSpeed"><option value="1">1 매우 느리게</option><option value="2">2 느리게</option><option value="3">3 조금 느리게 (기본)</option><option value="4">4 보통</option><option value="5">5 원어민 속도</option></select></td></tr>
       <tr><td>정답 후 원어민 발음 자동 재생</td><td><label><input type="checkbox" id="setAuto"> 켜기</label></td></tr>
       <tr><td>문장 채점</td><td><label><input type="checkbox" id="setLoose"> 대소문자·문장부호 무시</label></td></tr>
     </table>
@@ -253,7 +255,7 @@ const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.
 const defaultState = () => ({
   schema: 1, day: 1, cycle: 1, nextId: 1, words: [], mastered: [], versions: [],
   lastDoneDate: null, session: null,
-  settings: { n: 30, newPerDay: 10, wrongRule: 'reset', mode: 'say', loose: true, autoSpeak: true, refill: 30, box1Max: 30 }
+  settings: { n: 30, newPerDay: 10, wrongRule: 'reset', mode: 'say', loose: true, autoSpeak: true, refill: 30, box1Max: 30, speed: 3 }
 });
 let S = load();
 function load() {
@@ -401,9 +403,9 @@ function bestVoice() {
   } catch(e) { return null; }
 }
 function speak(t) {
-  if (tts.ns) { tts.ns.speak(t, { language: 'en', rate: 0.86 }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) { tts.ns = null; tts.off = e.code === 'not_granted'; } }); return; }
+  if (tts.ns) { tts.ns.speak(t, { language: 'en', rate: [0.7, 0.78, 0.86, 0.93, 1][(S.settings.speed || 3) - 1] }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) { tts.ns = null; tts.off = e.code === 'not_granted'; } }); return; }
   if (tts.off) return;
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.83; const v = bestVoice(); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e) {}
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = [0.67, 0.75, 0.83, 0.92, 1][(S.settings.speed || 3) - 1]; const v = bestVoice(); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e) {}
 }
 try { speechSynthesis.onvoiceschanged = () => {}; speechSynthesis.getVoices(); } catch(e) {}
 
@@ -791,7 +793,7 @@ function renderMastered() {
 }
 function renderSettings() {
   const st = S.settings;
-  $('setN').value = st.n; $('setNew').value = st.newPerDay; $('setWrong').value = st.wrongRule; $('setMode').value = st.mode; $('setLoose').checked = st.loose; $('setAuto').checked = st.autoSpeak; $('setRefill').value = st.refill; $('setBox1Max').value = st.box1Max;
+  $('setN').value = st.n; $('setNew').value = st.newPerDay; $('setWrong').value = st.wrongRule; $('setMode').value = st.mode; $('setLoose').checked = st.loose; $('setAuto').checked = st.autoSpeak; $('setRefill').value = st.refill; $('setBox1Max').value = st.box1Max; $('setSpeed').value = $('quickSpeed').value = st.speed || 3;
 }
 function renderAll() { renderDash(); renderList(); renderMastered(); renderSettings(); }
 
@@ -820,6 +822,7 @@ $('didntBtn').onclick = () => { if (cur.answered) return; $('judgeRow').classLis
 $('nextBtn').onclick = next;
 $('overrideBtn').onclick = override;
 $('speakBtn').onclick = () => cur && speak(cur.w.en);
+$('quickSpeed').onchange = () => { S.settings.speed = parseInt($('quickSpeed').value) || 3; $('setSpeed').value = S.settings.speed; save(); if (cur) speak(cur.w.en); };
 document.addEventListener('keydown', e => {
   if (!cur || $('quiz').classList.contains('hidden') || !$('modal').classList.contains('hidden')) return;
   if (cur.answered && e.key === 'Enter' && document.activeElement !== $('answer')) { e.preventDefault(); next(); }
@@ -873,7 +876,7 @@ $('saveSettings').onclick = () => {
   const st = S.settings;
   st.n = Math.max(1, parseInt($('setN').value) || 30);
   st.newPerDay = Math.max(0, parseInt($('setNew').value) || 0);
-  st.wrongRule = $('setWrong').value; st.mode = $('setMode').value; st.loose = $('setLoose').checked; st.autoSpeak = $('setAuto').checked; st.refill = Math.max(0, parseInt($('setRefill').value) || 0); st.box1Max = Math.max(1, parseInt($('setBox1Max').value) || 30);
+  st.wrongRule = $('setWrong').value; st.mode = $('setMode').value; st.loose = $('setLoose').checked; st.autoSpeak = $('setAuto').checked; st.refill = Math.max(0, parseInt($('setRefill').value) || 0); st.box1Max = Math.max(1, parseInt($('setBox1Max').value) || 30); st.speed = parseInt($('setSpeed').value) || 3;
   save(); renderAll(); $('setMsg').textContent = '저장됨'; setTimeout(() => $('setMsg').textContent = '', 1500);
 };
 $('backupBtn').onclick = () => download(`단어암기_백업_${today()}.json`, JSON.stringify(S));
