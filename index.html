@@ -92,6 +92,14 @@
   :root[data-skin=space] { color-scheme:dark; --bg:#1b1442; --card:#2a2160; --ink:#f4f1ff; --muted:#cfc7f7; --line:#4f42a0; --acc:#ffd43b; --accink:#231a52; --soft:#3b2f7a; --chip:#3b2f7a;
     --ok:#69db7c; --bad:#ff8787; --head:#120c33; --headink:#fff; --navink:#d9d2ff; --navon:#ffd43b; --navonink:#1b1442; }
   :root[data-skin=space] body { background:#1b1442 radial-gradient(#ffffff 1px, transparent 1.6px) 0 0/46px 46px, radial-gradient(#ffe066 1px, transparent 1.6px) 23px 23px/46px 46px; }
+  #scene { position:fixed; inset:0; z-index:0; pointer-events:none; }
+  #scene svg { width:100%; height:100%; display:block; }
+  main { position:relative; z-index:1; }
+  .mascot { width:84px; height:84px; display:block; margin:0 auto -4px; }
+  .mascot.float { animation:bob 2.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+  @media (prefers-reduced-motion:reduce) { .mascot.float { animation:none; } }
+  @media (max-width:600px) { .mascot { width:64px; height:64px; } }
   .cheer { display:inline-block; font-size:40px; animation:pop .5s ease-out; }
   @keyframes pop { 0% { transform:scale(.3) rotate(-20deg); } 70% { transform:scale(1.25) rotate(8deg); } 100% { transform:scale(1); } }
   @media (prefers-reduced-motion:reduce) { .cheer { animation:none; } }
@@ -105,8 +113,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 </head>
 <body>
+<div id="scene" aria-hidden="true"></div>
 <header>
-  <h1><span id="logo">📘</span> 단어 암기 <span class="muted">Leitner 7칸 · v7</span></h1><span id="sync">불러오는 중…</span>
+  <h1><span id="logo">📘</span> 단어 암기 <span class="muted">Leitner 7칸 · v7.1</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
@@ -120,6 +129,7 @@
 <!-- 오늘의 시험 -->
 <section id="tab-home">
   <div class="card" id="dash">
+    <div id="dMascot"></div>
     <div class="row" style="justify-content:space-between">
       <h2 id="dayTitle">Day 1</h2>
       <span class="muted" id="cycleInfo"></span>
@@ -142,6 +152,7 @@
     </div>
     <div class="bar" style="margin-top:8px"><i id="qBar" style="width:0"></i></div>
     <div class="q">
+      <div id="qMascot"></div>
       <div class="sub" id="qHint"></div>
       <div class="prompt" id="qPrompt"></div>
       <div class="sub" id="qExtra"></div>
@@ -845,6 +856,55 @@ function renderSettings() {
   const st = S.settings;
   $('setN').value = st.n; $('setNew').value = st.newPerDay; $('setWrong').value = st.wrongRule; $('setMode').value = st.mode; $('setLoose').checked = st.loose; $('setAuto').checked = st.autoSpeak; $('setRefill').value = st.refill; $('setBox1Max').value = st.box1Max; $('setSpeed').value = $('quickSpeed').value = st.speed || 3;
 }
+
+// ===================== 테마 그림 (직접 그린 SVG) =====================
+const MASCOT = {
+  candy: `<svg viewBox="0 0 120 120"><ellipse cx="44" cy="30" rx="11" ry="28" fill="#fff" stroke="#f3a5c5" stroke-width="3"/><ellipse cx="44" cy="32" rx="5" ry="19" fill="#ffc9de"/><ellipse cx="76" cy="30" rx="11" ry="28" fill="#fff" stroke="#f3a5c5" stroke-width="3"/><ellipse cx="76" cy="32" rx="5" ry="19" fill="#ffc9de"/><circle cx="60" cy="72" r="34" fill="#fff" stroke="#f3a5c5" stroke-width="3"/><circle cx="47" cy="68" r="5" fill="#3b1d35"/><circle cx="73" cy="68" r="5" fill="#3b1d35"/><circle cx="49" cy="66" r="1.6" fill="#fff"/><circle cx="75" cy="66" r="1.6" fill="#fff"/><circle cx="38" cy="80" r="6" fill="#ffc9de"/><circle cx="82" cy="80" r="6" fill="#ffc9de"/><path d="M56 78 L64 78 L60 83Z" fill="#f06595"/><path d="M60 83 Q55 89 51 86 M60 83 Q65 89 69 86" stroke="#3b1d35" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M78 92 Q96 86 100 102 Q96 118 82 114 Q72 106 78 92Z" fill="#fa5252"/><path d="M80 92 L86 84 L90 92 L96 86 L94 95Z" fill="#40c057"/><circle cx="86" cy="100" r="1.3" fill="#ffe066"/><circle cx="92" cy="106" r="1.3" fill="#ffe066"/><circle cx="84" cy="108" r="1.3" fill="#ffe066"/></svg>`,
+  ocean: `<svg viewBox="0 0 120 120"><path d="M52 34 Q46 16 38 12 M58 33 Q58 12 58 6 M64 34 Q70 16 78 12" stroke="#74c0fc" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M8 72 Q12 36 58 36 Q100 36 104 66 Q106 92 70 98 L30 98 Q10 94 8 72Z" fill="#4dabf7"/><path d="M22 86 Q60 102 100 80 Q96 94 70 98 L32 98Z" fill="#d0ebff"/><path d="M100 64 Q114 40 118 50 Q111 60 118 74 Q112 78 100 70Z" fill="#339af0"/><path d="M50 78 Q60 72 68 80" fill="#339af0"/><circle cx="36" cy="62" r="5" fill="#0b3954"/><circle cx="37.5" cy="60.5" r="1.6" fill="#fff"/><circle cx="28" cy="74" r="5" fill="#ffa8a8" opacity=".8"/><path d="M38 76 Q44 82 50 76" stroke="#0b3954" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  forest: `<svg viewBox="0 0 120 120"><path d="M18 46 L30 8 L50 38Z" fill="#f76707"/><path d="M27 36 L31 18 L42 34Z" fill="#ffd8a8"/><path d="M102 46 L90 8 L70 38Z" fill="#f76707"/><path d="M93 36 L89 18 L78 34Z" fill="#ffd8a8"/><path d="M12 48 Q60 22 108 48 Q104 86 60 108 Q16 86 12 48Z" fill="#fd7e14"/><path d="M20 62 Q40 72 60 104 Q32 94 20 62Z" fill="#fff"/><path d="M100 62 Q80 72 60 104 Q88 94 100 62Z" fill="#fff"/><ellipse cx="42" cy="60" rx="5" ry="6" fill="#2d1b0e"/><ellipse cx="78" cy="60" rx="5" ry="6" fill="#2d1b0e"/><circle cx="43.5" cy="58" r="1.7" fill="#fff"/><circle cx="79.5" cy="58" r="1.7" fill="#fff"/><ellipse cx="60" cy="90" rx="6" ry="4.5" fill="#2d1b0e"/><circle cx="32" cy="74" r="5" fill="#ffa8a8" opacity=".8"/><circle cx="88" cy="74" r="5" fill="#ffa8a8" opacity=".8"/></svg>`,
+  space: `<svg viewBox="0 0 120 120"><path d="M46 92 Q60 118 74 92Z" fill="#ff922b"/><path d="M52 92 Q60 110 68 92Z" fill="#ffd43b"/><path d="M60 6 Q84 26 80 78 L40 78 Q36 26 60 6Z" fill="#f8f9fa"/><path d="M60 6 Q72 16 77 30 L43 30 Q48 16 60 6Z" fill="#fa5252"/><circle cx="60" cy="50" r="11" fill="#74c0fc" stroke="#495057" stroke-width="4"/><circle cx="56" cy="46" r="3" fill="#fff" opacity=".8"/><path d="M40 60 L24 86 L40 82Z" fill="#fa5252"/><path d="M80 60 L96 86 L80 82Z" fill="#fa5252"/><rect x="40" y="78" width="40" height="10" rx="4" fill="#adb5bd"/></svg>`,
+};
+function scatter(n, seed, fn) { let r = seed; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280; let o = ''; for (let i = 0; i < n; i++) o += fn(rnd, i); return o; }
+const side = rnd => rnd() < .5 ? 20 + rnd() * 230 : 950 + rnd() * 230; // 카드에 가리지 않는 좌우 여백
+const SCENE = {
+  candy: () => `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+    ${scatter(8, 3, rnd => { const x = side(rnd), y = 60 + rnd() * 330; return `<g transform="translate(${x} ${y})"><ellipse rx="46" ry="18" fill="#fff" opacity=".9"/><ellipse cx="-20" cy="-10" rx="22" ry="16" fill="#fff" opacity=".9"/><ellipse cx="16" cy="-14" rx="26" ry="20" fill="#fff" opacity=".9"/></g>`; })}
+    ${scatter(14, 7, rnd => { const x = side(rnd), y = 120 + rnd() * 460, c = ['#f783ac','#da77f2','#ff8787'][Math.floor(rnd()*3)], k = .6 + rnd() * .7; return `<path transform="translate(${x} ${y}) scale(${k})" d="M0 8 C-14 -8 -26 6 0 26 C26 6 14 -8 0 8Z" fill="${c}" opacity=".75"/>`; })}
+    <path d="M0 690 Q150 620 300 690 T600 690 T900 690 T1200 690 V800 H0Z" fill="#fcc2d7"/>
+    <path d="M0 730 Q200 680 400 735 T800 730 T1200 725 V800 H0Z" fill="#f8a5c2"/>
+    ${[120, 1080, 300, 920].map((x, i) => `<g transform="translate(${x} ${640 - i % 2 * 30})"><rect x="-4" y="0" width="8" height="110" rx="4" fill="#fff"/><circle r="38" cy="-4" fill="${['#ff8787','#da77f2','#74c0fc','#ffd43b'][i]}"/><path d="M0 -4 m-24 0 a24 24 0 1 1 48 0 a16 16 0 1 1 -32 0 a8 8 0 1 1 16 0" stroke="#fff" stroke-width="6" fill="none"/></g>`).join('')}
+    ${scatter(10, 11, rnd => { const x = side(rnd), y = 200 + rnd() * 420, k = .5 + rnd() * .5; return `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0 Q22 -8 26 14 Q22 38 4 34 Q-8 24 0 0Z" fill="#fa5252"/><path d="M2 0 L9 -10 L13 0 L22 -6 L19 5Z" fill="#40c057"/><circle cx="10" cy="12" r="1.8" fill="#ffe066"/><circle cx="17" cy="20" r="1.8" fill="#ffe066"/><circle cx="8" cy="24" r="1.8" fill="#ffe066"/></g>`; })}
+    <g transform="translate(20 560) scale(1.6)">${MASCOT.candy.replace(/<\/?svg[^>]*>/g, '')}</g></svg>`,
+  ocean: () => `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+    <circle cx="1110" cy="90" r="56" fill="#ffe066"/><circle cx="1110" cy="90" r="76" fill="#ffe066" opacity=".25"/>
+    ${scatter(5, 5, rnd => { const x = side(rnd), y = 60 + rnd() * 160; return `<path transform="translate(${x} ${y})" d="M0 0 Q10 -10 20 0 Q30 -10 40 0" stroke="#3d6a85" stroke-width="4" fill="none" stroke-linecap="round"/>`; })}
+    <path d="M0 470 Q100 440 200 470 T400 470 T600 470 T800 470 T1000 470 T1200 470 V800 H0Z" fill="#90d5f3" opacity=".55"/>
+    <path d="M0 560 Q150 520 300 560 T600 560 T900 560 T1200 560 V800 H0Z" fill="#4fb3e3" opacity=".6"/>
+    ${scatter(12, 9, rnd => { const x = side(rnd), y = 500 + rnd() * 200, c = ['#ff922b','#ffd43b','#f06595','#20c997'][Math.floor(rnd()*4)], k = .7 + rnd() * .8, f = rnd() < .5 ? 1 : -1; return `<g transform="translate(${x} ${y}) scale(${k * f} ${k})"><ellipse rx="22" ry="13" fill="${c}"/><path d="M18 0 L34 -12 L34 12Z" fill="${c}"/><circle cx="-11" cy="-3" r="3" fill="#0b3954"/><path d="M-4 -12 Q2 -20 8 -12" fill="${c}"/></g>`; })}
+    ${scatter(18, 13, rnd => `<circle cx="${side(rnd)}" cy="${430 + rnd() * 300}" r="${3 + rnd() * 7}" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>`)}
+    <path d="M0 740 Q300 715 600 740 T1200 735 V800 H0Z" fill="#ffe8a3"/>
+    ${[60, 210, 1000, 1150].map((x, i) => `<path d="M${x} 760 Q${x - 18} 700 ${x} 660 Q${x + 18} 620 ${x} 580" stroke="${i % 2 ? '#2b8a3e' : '#40c057'}" stroke-width="10" fill="none" stroke-linecap="round"/>`).join('')}
+    <path transform="translate(1080 750)" d="M0 -20 L6 -6 L21 -6 L9 3 L13 18 L0 9 L-13 18 L-9 3 L-21 -6 L-6 -6Z" fill="#ff8787"/>
+    <g transform="translate(40 540) scale(1.7)">${MASCOT.ocean.replace(/<\/?svg[^>]*>/g, '')}</g></svg>`,
+  forest: () => `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+    <circle cx="110" cy="100" r="54" fill="#ffd43b"/>
+    ${scatter(5, 4, rnd => { const x = side(rnd), y = 160 + rnd() * 120; return `<g transform="translate(${x} ${y})"><ellipse rx="44" ry="16" fill="#fff" opacity=".9"/><ellipse cx="16" cy="-12" rx="24" ry="16" fill="#fff" opacity=".9"/></g>`; })}
+    <path d="M0 600 Q200 520 420 590 T820 580 T1200 560 V800 H0Z" fill="#b5d98c"/>
+    <path d="M0 680 Q250 620 500 680 T1000 670 T1200 650 V800 H0Z" fill="#8cc265"/>
+    ${[40, 150, 260, 960, 1070, 1170].map((x, i) => i % 2 ? `<g transform="translate(${x} ${560 + i * 8})"><rect x="-8" y="40" width="16" height="70" fill="#8d5a2b"/><circle cy="20" r="52" fill="#2f9e44"/><circle cx="-24" cy="36" r="30" fill="#37b24d"/><circle cx="26" cy="34" r="32" fill="#37b24d"/><circle cx="10" cy="6" r="6" fill="#fa5252"/><circle cx="-18" cy="30" r="6" fill="#fa5252"/></g>` : `<g transform="translate(${x} ${540 + i * 6})"><rect x="-7" y="90" width="14" height="40" fill="#8d5a2b"/><path d="M0 0 L46 60 L22 60 L56 100 L-56 100 L-22 60 L-46 60Z" fill="#2b8a3e"/></g>`).join('')}
+    ${scatter(9, 17, rnd => { const x = side(rnd), y = 700 + rnd() * 70; return rnd() < .5 ? `<g transform="translate(${x} ${y})"><rect x="-5" y="0" width="10" height="18" rx="4" fill="#fff4e6"/><path d="M-18 2 Q0 -24 18 2Z" fill="#e03131"/><circle cx="-6" cy="-6" r="3" fill="#fff"/><circle cx="7" cy="-4" r="2.5" fill="#fff"/></g>` : `<g transform="translate(${x} ${y})"><path d="M0 0 V22" stroke="#2f9e44" stroke-width="3"/>${[0,72,144,216,288].map(a => `<circle cx="${Math.cos(a*Math.PI/180)*7}" cy="${Math.sin(a*Math.PI/180)*7}" r="6" fill="#fcc419"/>`).join('')}<circle r="5" fill="#e8590c"/></g>`; })}
+    ${scatter(4, 23, rnd => { const x = side(rnd), y = 280 + rnd() * 200; return `<g transform="translate(${x} ${y})"><ellipse cx="-9" cy="-4" rx="10" ry="7" fill="#da77f2"/><ellipse cx="9" cy="-4" rx="10" ry="7" fill="#da77f2"/><ellipse cx="-7" cy="7" rx="7" ry="5" fill="#f783ac"/><ellipse cx="7" cy="7" rx="7" ry="5" fill="#f783ac"/><rect x="-1.5" y="-8" width="3" height="18" rx="1.5" fill="#495057"/></g>`; })}
+    <g transform="translate(990 600) scale(1.5)">${MASCOT.forest.replace(/<\/?svg[^>]*>/g, '')}</g></svg>`,
+  space: () => `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+    ${scatter(60, 31, rnd => `<circle cx="${rnd() * 1200}" cy="${rnd() * 800}" r="${.8 + rnd() * 2}" fill="${rnd() < .3 ? '#ffe066' : '#fff'}" opacity="${.4 + rnd() * .6}"/>`)}
+    ${scatter(8, 37, rnd => { const x = side(rnd), y = 80 + rnd() * 600, k = .5 + rnd() * .6; return `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -14 L4 -4 L14 0 L4 4 L0 14 L-4 4 L-14 0 L-4 -4Z" fill="#ffe066"/>`; })}
+    <g transform="translate(140 170)"><circle r="62" fill="#9775fa"/><circle cx="-20" cy="-16" r="12" fill="#b197fc"/><circle cx="18" cy="20" r="8" fill="#845ef7"/><ellipse rx="104" ry="22" fill="none" stroke="#ffd43b" stroke-width="8" transform="rotate(-18)"/></g>
+    <g transform="translate(1090 130)"><circle r="44" fill="#ffe066"/><circle cx="18" cy="-10" r="40" fill="#1b1442"/></g>
+    <g transform="translate(1060 470)"><circle r="34" fill="#ff8787"/><circle cx="-10" cy="-8" r="7" fill="#ffa8a8"/><circle cx="12" cy="10" r="5" fill="#fa5252"/></g>
+    <path d="M200 420 L320 380" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><circle cx="322" cy="379" r="5" fill="#fff"/>
+    <g transform="translate(70 560)"><circle r="44" fill="#4dabf7"/><path d="M-30 -20 Q-10 -30 0 -10 Q10 10 30 4" stroke="#69db7c" stroke-width="12" fill="none" stroke-linecap="round"/></g>
+    <g transform="translate(1000 560) rotate(18) scale(1.5)">${MASCOT.space.replace(/<\/?svg[^>]*>/g, '')}</g></svg>`,
+};
 const SKINS = [
   { id: 'basic',  name: '기본', note: '깔끔한 파란색', logo: '📘', cheer: '', bg: '#eef1f7', fg: '#1e2a5a' },
   { id: 'candy',  name: '🍓 딸기 캔디', note: '분홍 보라 땡땡이', logo: '🍓', cheer: '🍭', bg: '#ffe3ef', fg: '#c2255c' },
@@ -855,6 +915,12 @@ const SKINS = [
 function skin() { return SKINS.find(k => k.id === S.settings.skin) || SKINS[0]; }
 function applySkin() {
   const k = skin(); document.documentElement.dataset.skin = k.id; $('logo').textContent = k.logo;
+  if (applySkin.last !== k.id) {
+    applySkin.last = k.id;
+    $('scene').innerHTML = SCENE[k.id] ? SCENE[k.id]() : '';
+    const m = MASCOT[k.id] ? MASCOT[k.id].replace('<svg ', '<svg class="mascot float" ') : '';
+    $('qMascot').innerHTML = m; $('dMascot').innerHTML = m;
+  }
   $('skinPick').innerHTML = SKINS.map(x => `<button type="button" data-skin="${x.id}" class="${x.id === k.id ? 'on' : ''}" style="background:${x.bg};color:${x.fg}"><b>${esc(x.name)}</b><small>${esc(x.note)}</small></button>`).join('');
 }
 function renderAll() { applySkin(); renderDash(); renderList(); renderMastered(); renderSettings(); }
