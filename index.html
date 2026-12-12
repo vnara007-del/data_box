@@ -312,7 +312,7 @@ async function connect() {
   try {
     const db = await window.claude?.use('db'), user = await window.claude?.use('user');
     const uid = user && await user.id();
-    if (!db || !uid) { clearTimeout(slow); setSync('이 기기에만 저장 (로그인하면 모든 기기에 저장)'); return; }
+    if (!db || !uid) { clearTimeout(slow); setSync(window.claude ? '이 기기에만 저장 (로그인하면 모든 기기에 저장)' : '이 브라우저에 저장됨 · 가끔 백업하세요'); return; }
     remote.col = db.collection('data/users/' + uid);
     let snap = await remote.col.get();
     for (let i = 0; i < 5 && snap.metadata.fromCache; i++) { await new Promise(r => setTimeout(r, 2000)); snap = await remote.col.get(); }
