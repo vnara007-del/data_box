@@ -60,7 +60,7 @@
 </head>
 <body>
 <header>
-  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v5.5</span></h1><span id="sync">불러오는 중…</span>
+  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v6</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
@@ -203,6 +203,7 @@
     <table>
       <tr><td>하루 최대 문제 수 (N)</td><td><input type="number" id="setN" min="1" max="500" style="width:90px"></td></tr>
       <tr><td>하루 새 단어 수 (1칸에 새로 넣는 수)</td><td><input type="number" id="setNew" min="0" max="200" style="width:90px"></td></tr>
+      <tr><td>1칸 최대 단어 수 (이만큼 차 있으면 새 단어를 안 넣음)</td><td><input type="number" id="setBox1Max" min="1" max="1000" style="width:90px"></td></tr>
       <tr><td>1칸이 비었거나 문제가 모자랄 때 대기에서 가져올 수</td><td><input type="number" id="setRefill" min="0" max="500" style="width:90px"></td></tr>
       <tr><td>틀렸을 때</td><td><select id="setWrong"><option value="reset">1칸으로 돌아가기 (원래 규칙)</option><option value="down">한 칸만 내려가기</option></select></td></tr>
       <tr><td>문제 유형</td><td><select id="setMode">
@@ -252,7 +253,7 @@ const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.
 const defaultState = () => ({
   schema: 1, day: 1, cycle: 1, nextId: 1, words: [], mastered: [], versions: [],
   lastDoneDate: null, session: null,
-  settings: { n: 30, newPerDay: 10, wrongRule: 'reset', mode: 'say', loose: true, autoSpeak: true, refill: 30 }
+  settings: { n: 30, newPerDay: 10, wrongRule: 'reset', mode: 'say', loose: true, autoSpeak: true, refill: 30, box1Max: 30 }
 });
 let S = load();
 function load() {
@@ -261,10 +262,11 @@ function load() {
 }
 function migrate(s) { const d = defaultState(); s.settings = Object.assign(d.settings, s.settings||{}); if (!['say','m2w','blank'].includes(s.settings.mode)) s.settings.mode = 'say'; for (const k in d) if (!(k in s)) s[k] = d[k]; return s; }
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
-function save() { saveLocal(); if (remote.ready) { clearTimeout(remote.timer); remote.timer = setTimeout(flush, 600); } }
+function save() { saveLocal(); if (remote.ready) { remote.dirty = true; clearTimeout(remote.timer); remote.timer = setTimeout(flush, 600); } }
 
 // ---- 클라우드 저장 (로그인한 사람마다 따로, 모든 기기에서 같은 기록) ----
 const remote = { col: null, ready: false, written: {}, busy: false, again: false, timer: null };
+const cj = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x); // 키 순서와 무관한 비교용
 function setSync(t) { $('sync').textContent = t; }
 function toDocs(st) {
   const { words, mastered, ...meta } = st, docs = { meta: { v: meta } };
@@ -295,17 +297,30 @@ async function flush() {
       const docs = toDocs(S);
       const keys = new Set([...Object.keys(docs), ...Object.keys(remote.written)]);
       for (const k of keys) {
-        const body = docs[k] || { items: [] }, j = JSON.stringify(body);
+        const body = docs[k] || { items: [] }, j = cj(body);
         if (remote.written[k] === j) continue;
         try { await remote.col.doc(k).set(body); }
         catch (e) { if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); await remote.col.doc(k).set(body); } else throw e; }
         remote.written[k] = j;
       }
     } while (remote.again);
+    remote.dirty = false; remote.timer = null;
     setSync('☁️ 저장됨 (어느 기기에서나 이어서)');
   } catch (e) { if (e && e.code === 'invalid_argument') { remote.ready = false; setSync('이 기기에만 저장 (이 링크로는 서버 저장 권한이 없어요)'); remote.busy = false; return; }
     setSync('⚠️ 저장 실패: ' + ((e && e.code) || '오류') + ' · 백업을 받아두세요'); }
   remote.busy = false;
+}
+// 다른 기기(폰)에서 바뀐 기록을 받아오기: 문제를 푸는 중이 아니면 바로, 푸는 중이면 그 문제를 마친 뒤
+function applyRemote(snap) {
+  if (!snap || snap.metadata.fromCache || snap.metadata.hasPendingWrites || remote.busy || remote.timer && remote.dirty) return;
+  const changed = snap.docs.some(d => remote.written[d.id] !== cj(d.data()));
+  if (!changed) return;
+  const inQuiz = !$('quiz').classList.contains('hidden');
+  if (inQuiz || !$('modal').classList.contains('hidden')) return; // 문제를 푸는 중에는 건드리지 않음
+  for (const d of snap.docs) remote.written[d.id] = cj(d.data());
+  S = fromDocs(snap.docs.slice()); saveLocal();
+  $('done').classList.add('hidden');
+  renderAll(); setSync('☁️ 다른 기기의 기록을 불러왔어요');
 }
 async function connect() {
   const slow = setTimeout(() => setSync('서버 연결 대기 중… (이 기기에 임시 저장)'), 10000);
@@ -319,13 +334,15 @@ async function connect() {
     clearTimeout(slow);
     if (snap.metadata.fromCache) { setSync('⚠️ 서버 기록을 확인하지 못했어요. 새로고침 해주세요.'); return; }
     if (!snap.empty) {
-      for (const d of snap.docs) remote.written[d.id] = JSON.stringify(d.data());
+      for (const d of snap.docs) remote.written[d.id] = cj(d.data());
       const inQuiz = !$('quiz').classList.contains('hidden');
       S = fromDocs(snap.docs.slice()); saveLocal();
       if (inQuiz) { cur = null; $('quiz').classList.add('hidden'); $('dash').classList.remove('hidden'); }
       renderAll();
     }
     remote.ready = true;
+    remote.col.onSnapshot(applyRemote, () => {});
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(remote.timer); flush(); } else remote.col.get().then(applyRemote).catch(() => {}); });
     if (snap.empty && (S.words.length || S.mastered.length)) flush(); else setSync('☁️ 저장됨 (어느 기기에서나 이어서)');
   } catch (e) { clearTimeout(slow); setSync('이 기기에만 저장 (서버 연결 실패)'); }
 }
@@ -384,9 +401,9 @@ function bestVoice() {
   } catch(e) { return null; }
 }
 function speak(t) {
-  if (tts.ns) { tts.ns.speak(t, { language: 'en', rate: 0.95 }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) { tts.ns = null; tts.off = e.code === 'not_granted'; } }); return; }
+  if (tts.ns) { tts.ns.speak(t, { language: 'en', rate: 0.86 }).catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) { tts.ns = null; tts.off = e.code === 'not_granted'; } }); return; }
   if (tts.off) return;
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.92; const v = bestVoice(); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e) {}
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.83; const v = bestVoice(); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e) {}
 }
 try { speechSynthesis.onvoiceschanged = () => {}; speechSynthesis.getVoices(); } catch(e) {}
 
@@ -471,11 +488,12 @@ function buildSession() {
   const st = S.settings, day = S.day, boxes = SCHEDULE[day];
   // 1) 새 단어를 1칸으로
   let newcomers = 0;
-  for (const w of S.words) { if (newcomers >= st.newPerDay) break; if (w.box === 0) { touch(w); w.box = 1; newcomers++; } }
+  const room = Math.max(0, (st.box1Max ?? 30) - S.words.filter(w => w.box === 1).length); // 1칸이 꽉 차면 새 단어 없음
+  for (const w of S.words) { if (newcomers >= Math.min(st.newPerDay, room)) break; if (w.box === 0) { touch(w); w.box = 1; newcomers++; } }
   // 1-2) 1칸이 비었거나 오늘 볼 단어가 문제 수보다 적으면 대기에서 더 가져옴
   const dueNow = () => S.words.filter(w => w.box > 0 && (w.overdue || boxes.includes(w.box))).length;
   if (!S.words.some(w => w.box === 1) || dueNow() < st.n) {
-    for (const w of S.words) { if (newcomers >= (st.refill ?? 30)) break; if (w.box === 0) { touch(w); w.box = 1; newcomers++; } } // 오늘 새 단어를 모두 합쳐 30개까지
+    for (const w of S.words) { if (newcomers >= Math.min(st.refill ?? 30, room)) break; if (w.box === 0) { touch(w); w.box = 1; newcomers++; } } // 오늘 새 단어를 모두 합쳐 30개까지
   }
   // 2) 후보: 밀린 단어(overdue) + 오늘 칸의 단어
   const cands = S.words.filter(w => w.box > 0 && (w.overdue || boxes.includes(w.box)));
@@ -487,12 +505,13 @@ function buildSession() {
   save();
 }
 function remaining() { return S.words.filter(w => w.box > 0 && w.overdue).length; }
+function box1Room() { return Math.max(0, (S.settings.box1Max ?? 30) - S.words.filter(w => w.box === 1).length); }
 function waiting() { return S.words.filter(w => w.box === 0).length; }
 function buildExtra() { // 오늘 다 못 푼 단어를 이어서, 없으면 대기에서 새 단어를 가져와서 (Day는 넘어가지 않음)
   const st = S.settings;
   if (!remaining()) {
     if (!S.today || S.today.date !== today()) S.today = { date: today(), day: S.day, cycle: S.cycle, prevDone: S.lastDoneDate, prev: {} };
-    let k = 0; const lim = Math.min(st.refill || 30, st.n);
+    let k = 0; const lim = Math.min(st.refill || 30, st.n, box1Room());
     for (const w of S.words) { if (k >= lim) break; if (w.box === 0) { touch(w); w.box = 1; w.overdue = true; k++; } }
   }
   const cands = S.words.filter(w => w.box > 0 && w.overdue);
@@ -501,11 +520,13 @@ function buildExtra() { // 오늘 다 못 푼 단어를 이어서, 없으면 대
   S.session = { day: S.today && S.today.date === today() ? S.today.day : S.day, date: today(), queue: shuffle(picked.map(w => w.id)), idx: 0, results: {}, newcomers: 0, carried: cands.length - picked.length, practice: false, extra: true };
   save();
 }
-function startMore() { if (!remaining() && !waiting()) return; $('done').classList.add('hidden'); buildExtra(); showQuestion(); }
+function dropStaleExtra() { const s = S.session; if (s && s.extra && s.date !== today()) { S.session = null; save(); } } // 지난 추가 학습은 이어가지 않음
+function ensureToday() { const s = S.session; if (!S.today || S.today.date !== today()) S.today = { date: today(), day: s && !s.extra ? s.day : S.day, cycle: S.cycle, prevDone: S.lastDoneDate, prev: {} }; }
+function startMore() { if (!remaining() && !(waiting() && box1Room())) return; $('done').classList.add('hidden'); buildExtra(); showQuestion(); }
 function pauseQuiz() {
   const s = S.session; if (!s) return;
   if (cur && cur.answered) s.idx++;
-  stopVoice(); cur = null; save();
+  stopVoice(); cur = null; save(); clearTimeout(remote.timer); flush();
   $('quiz').classList.add('hidden'); $('dash').classList.remove('hidden'); renderAll();
 }
 function wordById(id) { return S.words.find(w => w.id === id); }
@@ -696,15 +717,15 @@ function finishSession() {
     s.finished = true;
     S.lastWrong = wrongIds.map(Number);
     const d = s.date || today();
-    if (!s.extra && S.lastDoneDate !== d) { S.day++; if (S.day > 64) { S.day = 1; S.cycle++; } } // 하루에 한 번만 Day 넘어감
-    if (!S.lastDoneDate || S.lastDoneDate < d) S.lastDoneDate = d;
+    if (!s.extra && S.lastDoneDate !== today()) { S.day++; if (S.day > 64) { S.day = 1; S.cycle++; } } // 하루에 한 번만 Day 넘어감
+    S.lastDoneDate = today(); // 어제 못 끝낸 시험을 오늘 마치면 오늘 몫으로 침 (Day는 한 번만 넘어감)
   }
   $('doneSummary').innerHTML = (s.practice ? '<p>연습 완료</p>' : `<p>Day ${s.day} ${s.extra ? '추가 풀이' : ''} 완료 · 새 단어 ${s.newcomers}개 투입</p>`) +
     `<p>정답 <b style="color:var(--ok)">${right}</b> · 오답 <b style="color:var(--bad)">${wrongIds.length}</b> / ${ids.length}문제</p>` +
 (!s.practice && remaining() ? `<p>오늘 볼 단어가 <b>${remaining()}개</b> 남았어요. 더 풀거나, 다음 시험 때 먼저 풀 수 있어요.</p>` : '') +
     (ids.length === 0 ? '<p class="muted">오늘 시험 볼 단어가 없었어요. 단어를 넣었는지, 새 단어 수 설정이 0이 아닌지 확인해주세요.</p>' : '');
   $('practiceBtn').disabled = !(S.lastWrong && S.lastWrong.length);
-  { const r = remaining(), n = Math.min(S.settings.refill || 30, S.settings.n, waiting()); $('moreBtn2').classList.toggle('hidden', !(r || n) || s.practice); $('moreBtn2').textContent = r ? `남은 ${r}개 더 풀기` : `새 단어 ${n}개 더 풀기`; }
+  { const r = remaining(), n = Math.min(S.settings.refill || 30, S.settings.n, waiting(), box1Room()); $('moreBtn2').classList.toggle('hidden', !(r || n) || s.practice); $('moreBtn2').textContent = r ? `남은 ${r}개 더 풀기` : `새 단어 ${n}개 더 풀기`; }
   S.session = null; save(); renderAll();
 }
 function startPractice() {
@@ -716,6 +737,7 @@ function startPractice() {
 
 // ===================== 화면 =====================
 function renderDash() {
+  dropStaleExtra();
   const boxes = SCHEDULE[S.day];
   $('dayTitle').textContent = `Day ${S.day}`;
   $('cycleInfo').textContent = `${S.cycle}회차 · 마지막 공부: ${S.lastDoneDate || '-'}`;
@@ -731,14 +753,14 @@ function renderDash() {
   $('dailyN').value = S.settings.n;
   $('startBtn').textContent = s ? `▶ 이어서 하기 (${s.idx}/${s.queue.length})` : '오늘 시험 시작';
   $('startBtn').classList.toggle('hidden', !s && doneToday);
-  const newN = Math.min(S.settings.refill || 30, S.settings.n, cnt[0]);
+  const newN = Math.min(S.settings.refill || 30, S.settings.n, cnt[0], box1Room());
   $('moreBtn').textContent = rem ? `남은 ${rem}개 더 풀기` : `새 단어 ${newN}개 더 풀기`;
   $('moreBtn').className = 'btn' + (!!s || !doneToday || !(rem || newN) ? ' hidden' : '');
   $('redoBtn').classList.toggle('hidden', !!s || !doneToday);
   let due = S.words.filter(w => w.box > 0 && (w.overdue || boxes.includes(w.box))).length, wait = cnt[0];
   const first = Math.min(S.settings.newPerDay, wait); due += first; wait -= first;
   if (cnt[1] + first === 0 || due < S.settings.n) due += Math.min(Math.max(0, (S.settings.refill ?? 30) - first), wait);
-  $('startInfo').textContent = s ? '잠시 멈춘 시험이 있어요. 이어서 풀 수 있어요.' : (doneToday ? (rem ? `오늘 시험을 마쳤어요. 문제 수 제한으로 못 푼 단어가 ${rem}개 있어요. 더 풀지 선택하세요.` : newN ? `오늘 시험은 끝났어요. 더 하고 싶으면 대기 칸에서 새 단어 ${newN}개를 가져와 풀 수 있어요. (Day는 그대로)` : '오늘 시험은 끝났어요. 다음 Day는 내일 열려요.') : `오늘 볼 단어 ${due}개 중 ${Math.min(due, S.settings.n)}개 출제`);
+  $('startInfo').textContent = s ? (s.date !== today() ? `지난번에 다 못 푼 Day ${s.day} 시험이 있어요. 이것부터 마쳐야 다음 Day로 넘어가요.` : '잠시 멈춘 시험이 있어요. 이어서 풀 수 있어요.') : (doneToday ? (rem ? `오늘 시험을 마쳤어요. 문제 수 제한으로 못 푼 단어가 ${rem}개 있어요. 더 풀지 선택하세요.` : newN ? `오늘 시험은 끝났어요. 더 하고 싶으면 대기 칸에서 새 단어 ${newN}개를 가져와 풀 수 있어요. (Day는 그대로)` : '오늘 시험은 끝났어요. 다음 Day는 내일 열려요.') : `오늘 볼 단어 ${due}개 중 ${Math.min(due, S.settings.n)}개 출제`);
   let c = ''; for (let d=1; d<=64; d++) c += `<div class="${d===S.day?'cur':''}">Day${d}<br>(${SCHEDULE[d].join(',')})</div>`;
   $('calView').innerHTML = c;
 }
@@ -769,7 +791,7 @@ function renderMastered() {
 }
 function renderSettings() {
   const st = S.settings;
-  $('setN').value = st.n; $('setNew').value = st.newPerDay; $('setWrong').value = st.wrongRule; $('setMode').value = st.mode; $('setLoose').checked = st.loose; $('setAuto').checked = st.autoSpeak; $('setRefill').value = st.refill;
+  $('setN').value = st.n; $('setNew').value = st.newPerDay; $('setWrong').value = st.wrongRule; $('setMode').value = st.mode; $('setLoose').checked = st.loose; $('setAuto').checked = st.autoSpeak; $('setRefill').value = st.refill; $('setBox1Max').value = st.box1Max;
 }
 function renderAll() { renderDash(); renderList(); renderMastered(); renderSettings(); }
 
@@ -780,7 +802,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
   renderAll();
 };
-$('startBtn').onclick = () => { if (S.session) return showQuestion(); if (S.lastDoneDate === today()) return redoToday(); buildSession(); showQuestion(); };
+$('startBtn').onclick = () => { dropStaleExtra(); if (S.session) { ensureToday(); return showQuestion(); } if (S.lastDoneDate === today()) return redoToday(); buildSession(); showQuestion(); };
 $('moreBtn').onclick = startMore; $('moreBtn2').onclick = startMore; $('redoBtn').onclick = redoToday; $('pauseBtn').onclick = pauseQuiz;
 $('dailyN').onchange = () => { const n = parseInt($('dailyN').value); if (n >= 1) { S.settings.n = Math.min(500, n); save(); renderAll(); } };
 $('extraDayBtn').onclick = redoToday;
@@ -851,7 +873,7 @@ $('saveSettings').onclick = () => {
   const st = S.settings;
   st.n = Math.max(1, parseInt($('setN').value) || 30);
   st.newPerDay = Math.max(0, parseInt($('setNew').value) || 0);
-  st.wrongRule = $('setWrong').value; st.mode = $('setMode').value; st.loose = $('setLoose').checked; st.autoSpeak = $('setAuto').checked; st.refill = Math.max(0, parseInt($('setRefill').value) || 0);
+  st.wrongRule = $('setWrong').value; st.mode = $('setMode').value; st.loose = $('setLoose').checked; st.autoSpeak = $('setAuto').checked; st.refill = Math.max(0, parseInt($('setRefill').value) || 0); st.box1Max = Math.max(1, parseInt($('setBox1Max').value) || 30);
   save(); renderAll(); $('setMsg').textContent = '저장됨'; setTimeout(() => $('setMsg').textContent = '', 1500);
 };
 $('backupBtn').onclick = () => download(`단어암기_백업_${today()}.json`, JSON.stringify(S));
