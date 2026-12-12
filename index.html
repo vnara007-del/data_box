@@ -9,18 +9,18 @@
   :root { color-scheme:light dark;
     --bg:light-dark(#eef1f7,#0f1420); --card:light-dark(#ffffff,#1a2133); --ink:light-dark(#111827,#eef2f8); --muted:light-dark(#4b5563,#a7b0c2);
     --line:light-dark(#cfd6e4,#33405a); --acc:light-dark(#1f4fd8,#6d8dff); --accink:light-dark(#ffffff,#0b1020); --soft:light-dark(#e3eaff,#24305a);
-    --chip:light-dark(#e8ecf4,#2a3450); --ok:light-dark(#138a36,#4ade80); --bad:light-dark(#d92d20,#ff7b72); --head:light-dark(#1e2a5a,#0a0f1c);
+    --chip:light-dark(#e8ecf4,#2a3450); --ok:light-dark(#138a36,#4ade80); --bad:light-dark(#d92d20,#ff7b72); --head:light-dark(#1e2a5a,#0a0f1c); --headink:#fff; --navink:#dbe3ff; --navon:#fff; --navonink:#1e2a5a; --kid:inherit;
     --shadow:light-dark(0 1px 2px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.08), 0 0 0 1px rgba(0,0,0,0)); }
   :root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
   * { box-sizing:border-box; min-width:0; }
   body { margin:0; font-family:-apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--ink); font-size:16px; overflow-x:clip; }
-  header { background:var(--head); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; position:sticky; top:0; z-index:5; box-shadow:0 2px 8px rgba(0,0,0,.18); }
-  header h1 { font-size:19px; margin:0; color:#fff; }
-  header h1 .muted { color:#b9c4e6; }
+  header { background:var(--head); color:var(--headink); padding:12px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; position:sticky; top:0; z-index:5; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+  header h1 { font-size:19px; margin:0; color:var(--headink); }
+  header h1 .muted { color:var(--navink); opacity:.85; }
   nav { display:flex; gap:6px; flex-wrap:wrap; }
-  nav button { background:transparent; border:2px solid transparent; padding:8px 14px; border-radius:999px; cursor:pointer; font-size:15px; font-weight:600; color:#dbe3ff; min-height:44px; }
+  nav button { background:transparent; border:2px solid transparent; padding:8px 14px; border-radius:999px; cursor:pointer; font-size:15px; font-weight:600; color:var(--navink); min-height:44px; }
   nav button:hover { border-color:rgba(255,255,255,.35); }
-  nav button.on { background:#fff; color:#1e2a5a; }
+  nav button.on { background:var(--navon); color:var(--navonink); }
   main { max-width:880px; margin:0 auto; padding:18px 16px 40px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; box-shadow:var(--shadow); }
   h2 { font-size:18px; margin:0 0 10px; }
@@ -63,7 +63,7 @@
   .cal div.cur { background:var(--acc); color:var(--accink); border-color:var(--acc); font-weight:700; }
   .hidden { display:none !important; }
   input, select { font-size:16px !important; }
-  #sync { font-size:13px; color:#dbe3ff; margin-left:auto; }
+  #sync { font-size:13px; color:var(--navink); margin-left:auto; }
   #modal { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:flex-start; justify-content:center; padding:16px; z-index:10; overflow:auto; }
   #modal .card { width:100%; max-width:460px; margin:0; }
   #modal label { display:block; font-size:14px; color:var(--muted); margin-top:8px; }
@@ -71,11 +71,42 @@
   #dash .row label.muted { font-weight:600; color:var(--ink); }
   @media (max-width:600px) { .boxes { grid-template-columns:repeat(5,minmax(0,1fr)); } .q .prompt { font-size:24px; } header { position:static; } nav button { padding:6px 10px; font-size:14px; } .btn { padding:10px 14px; } }
   @media (prefers-reduced-motion:reduce) { .btn { transition:none; } }
+  /* ===== 어린이용 디자인 ===== */
+  :root[data-skin]:not([data-skin=basic]) h1, :root[data-skin]:not([data-skin=basic]) h2, :root[data-skin]:not([data-skin=basic]) .btn, :root[data-skin]:not([data-skin=basic]) nav button,
+  :root[data-skin]:not([data-skin=basic]) .q .prompt, :root[data-skin]:not([data-skin=basic]) .box b, :root[data-skin]:not([data-skin=basic]) .fb.ok { font-family:"Jua", "Malgun Gothic", sans-serif; font-weight:400; letter-spacing:.2px; }
+  :root[data-skin]:not([data-skin=basic]) .card { border-radius:24px; border-width:3px; }
+  :root[data-skin]:not([data-skin=basic]) .btn { border-radius:999px; font-size:17px; padding:10px 22px; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+  :root[data-skin]:not([data-skin=basic]) .btn.sec { box-shadow:none; }
+  :root[data-skin]:not([data-skin=basic]) .box { border-radius:18px; border-width:3px; }
+  :root[data-skin]:not([data-skin=basic]) .q .prompt { font-size:34px; }
+  :root[data-skin]:not([data-skin=basic]) .bar { height:14px; border-radius:7px; }
+  :root[data-skin=candy] { color-scheme:light; --bg:#fff0f6; --card:#fff; --ink:#3b1d35; --muted:#7a4a6e; --line:#f8bbd9; --acc:#c2255c; --accink:#fff; --soft:#ffe3ef; --chip:#ffe3ef;
+    --ok:#2b8a3e; --bad:#e03131; --head:linear-gradient(90deg,#d6336c,#ae3ec9); --headink:#fff; --navink:#fff0f6; --navon:#fff; --navonink:#c2255c; }
+  :root[data-skin=candy] body { background:#fff0f6 radial-gradient(#ffc9de 2.5px, transparent 3px) 0 0/28px 28px; }
+  :root[data-skin=ocean] { color-scheme:light; --bg:#e3f6ff; --card:#fff; --ink:#0b3954; --muted:#3d6a85; --line:#a5d8f3; --acc:#0077b6; --accink:#fff; --soft:#d6f0ff; --chip:#d6f0ff;
+    --ok:#2a9d8f; --bad:#e63946; --head:linear-gradient(90deg,#0077b6,#00a6c7); --headink:#fff; --navink:#e3f6ff; --navon:#ffd60a; --navonink:#0b3954; }
+  :root[data-skin=ocean] body { background:linear-gradient(180deg,#e3f6ff 0%,#c9ecfb 60%,#b5e3f7 100%) fixed; }
+  :root[data-skin=forest] { color-scheme:light; --bg:#f1f8e6; --card:#fffdf5; --ink:#2d3a1f; --muted:#56663f; --line:#cfe3b0; --acc:#d9480f; --accink:#fff; --soft:#ffe8d6; --chip:#eaf5d8;
+    --ok:#2f8f3a; --bad:#c92a2a; --head:linear-gradient(90deg,#386641,#6a994e); --headink:#fff; --navink:#f1f8e6; --navon:#ffd8a8; --navonink:#2d3a1f; }
+  :root[data-skin=forest] body { background:#f1f8e6 radial-gradient(circle at 10px 10px,#dcedc1 4px,transparent 5px) 0 0/36px 36px; }
+  :root[data-skin=space] { color-scheme:dark; --bg:#1b1442; --card:#2a2160; --ink:#f4f1ff; --muted:#cfc7f7; --line:#4f42a0; --acc:#ffd43b; --accink:#231a52; --soft:#3b2f7a; --chip:#3b2f7a;
+    --ok:#69db7c; --bad:#ff8787; --head:#120c33; --headink:#fff; --navink:#d9d2ff; --navon:#ffd43b; --navonink:#1b1442; }
+  :root[data-skin=space] body { background:#1b1442 radial-gradient(#ffffff 1px, transparent 1.6px) 0 0/46px 46px, radial-gradient(#ffe066 1px, transparent 1.6px) 23px 23px/46px 46px; }
+  .cheer { display:inline-block; font-size:40px; animation:pop .5s ease-out; }
+  @keyframes pop { 0% { transform:scale(.3) rotate(-20deg); } 70% { transform:scale(1.25) rotate(8deg); } 100% { transform:scale(1); } }
+  @media (prefers-reduced-motion:reduce) { .cheer { animation:none; } }
+  .skins { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .skins button { border:3px solid var(--line); border-radius:16px; padding:10px; cursor:pointer; text-align:left; font:inherit; color:#222; min-height:76px; }
+  .skins button.on { border-color:var(--acc); box-shadow:0 0 0 3px var(--soft); }
+  .skins b { display:block; font-size:15px; }
+  .skins small { font-size:12px; opacity:.8; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 </head>
 <body>
 <header>
-  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v6.3</span></h1><span id="sync">불러오는 중…</span>
+  <h1><span id="logo">📘</span> 단어 암기 <span class="muted">Leitner 7칸 · v7</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
@@ -215,6 +246,10 @@
 <!-- 설정 -->
 <section id="tab-settings" class="hidden">
   <div class="card">
+    <h2>화면 디자인</h2>
+    <div class="skins" id="skinPick"></div>
+  </div>
+  <div class="card">
     <h2>시험 설정</h2>
     <table>
       <tr><td>하루 최대 문제 수 (N)</td><td><input type="number" id="setN" min="1" max="500" style="width:90px"></td></tr>
@@ -270,7 +305,7 @@ const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.
 const defaultState = () => ({
   schema: 1, day: 1, cycle: 1, nextId: 1, words: [], mastered: [], versions: [],
   lastDoneDate: null, session: null,
-  settings: { n: 30, newPerDay: 10, wrongRule: 'reset', mode: 'say', loose: true, autoSpeak: true, refill: 30, box1Max: 30, speed: 3 }
+  settings: { n: 30, newPerDay: 10, wrongRule: 'reset', mode: 'say', loose: true, autoSpeak: true, refill: 30, box1Max: 30, speed: 3, skin: 'basic' }
 });
 let S = load();
 function load() {
@@ -632,7 +667,7 @@ function showFeedback(ok, extra) {
   $('fb').className = 'fb ' + (ok ? 'ok' : 'bad');
   const given = cur.type !== 'w2m' ? $('answer').value.trim() : '';
   const exact = given && toks(given).join(' ') === toks(w.en).join(' ');
-  let msg = ok ? '⭕ 정답!' + (given && !exact ? '<div class="lbl">철자가 조금 달라요</div>' + diffHTML(given, w.en) : '') : '<span class="x">❌ 틀렸어요</span>' + (given ? diffHTML(given, w.en) : `<div class="lbl">정답</div><div class="diff">${esc(w.en)}</div>`);
+  let msg = ok ? (skin().cheer ? `<span class="cheer">${skin().cheer}</span><br>참 잘했어요! ` : '⭕ ') + '정답!' + (given && !exact ? '<div class="lbl">철자가 조금 달라요</div>' + diffHTML(given, w.en) : '') : '<span class="x">❌ 틀렸어요</span>' + (given ? diffHTML(given, w.en) : `<div class="lbl">정답</div><div class="diff">${esc(w.en)}</div>`);
   msg += `<div class="muted" style="margin-top:6px">${esc(w.en)} = ${esc(w.ko)}${w.ex ? '<br><i>' + esc(w.ex) + '</i>' : ''}</div>`;
   if (!S.session.practice) msg += `<div class="muted">${cur.mastered ? '🏆 완전 암기 달성! 암기 목록으로 이동했어요.' : '→ 이제 ' + (wordById(w.id)?.box ?? '') + '칸'}</div>`;
   if (extra) msg += extra;
@@ -810,7 +845,19 @@ function renderSettings() {
   const st = S.settings;
   $('setN').value = st.n; $('setNew').value = st.newPerDay; $('setWrong').value = st.wrongRule; $('setMode').value = st.mode; $('setLoose').checked = st.loose; $('setAuto').checked = st.autoSpeak; $('setRefill').value = st.refill; $('setBox1Max').value = st.box1Max; $('setSpeed').value = $('quickSpeed').value = st.speed || 3;
 }
-function renderAll() { renderDash(); renderList(); renderMastered(); renderSettings(); }
+const SKINS = [
+  { id: 'basic',  name: '기본', note: '깔끔한 파란색', logo: '📘', cheer: '', bg: '#eef1f7', fg: '#1e2a5a' },
+  { id: 'candy',  name: '🍓 딸기 캔디', note: '분홍 보라 땡땡이', logo: '🍓', cheer: '🍭', bg: '#ffe3ef', fg: '#c2255c' },
+  { id: 'ocean',  name: '🐳 바다 탐험', note: '시원한 하늘색 바다', logo: '🐳', cheer: '🐬', bg: '#d6f0ff', fg: '#0077b6' },
+  { id: 'forest', name: '🦊 숲속 친구', note: '초록 숲과 주황 여우', logo: '🦊', cheer: '🌻', bg: '#eaf5d8', fg: '#d9480f' },
+  { id: 'space',  name: '🚀 우주 여행', note: '반짝이는 밤하늘', logo: '🚀', cheer: '🌟', bg: '#2a2160', fg: '#ffd43b' },
+];
+function skin() { return SKINS.find(k => k.id === S.settings.skin) || SKINS[0]; }
+function applySkin() {
+  const k = skin(); document.documentElement.dataset.skin = k.id; $('logo').textContent = k.logo;
+  $('skinPick').innerHTML = SKINS.map(x => `<button type="button" data-skin="${x.id}" class="${x.id === k.id ? 'on' : ''}" style="background:${x.bg};color:${x.fg}"><b>${esc(x.name)}</b><small>${esc(x.note)}</small></button>`).join('');
+}
+function renderAll() { applySkin(); renderDash(); renderList(); renderMastered(); renderSettings(); }
 
 // ===================== 이벤트 =====================
 $('nav').onclick = e => {
@@ -889,6 +936,7 @@ $('exportMasteredBtn').onclick = async () => {
   if (ok && (added || !lastV)) { S.versions.push({ v, date: today(), total: S.mastered.length, added }); S.mastered.forEach(m => m.exported = true); save(); }
   renderMastered();
 };
+$('skinPick').onclick = e => { const b = e.target.closest('button[data-skin]'); if (!b) return; S.settings.skin = b.dataset.skin; save(); applySkin(); };
 $('saveSettings').onclick = () => {
   const st = S.settings;
   st.n = Math.max(1, parseInt($('setN').value) || 30);
