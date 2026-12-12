@@ -60,7 +60,7 @@
 </head>
 <body>
 <header>
-  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v6.1</span></h1><span id="sync">불러오는 중…</span>
+  <h1>📘 단어 암기 <span class="muted">Leitner 7칸 · v6.2</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
@@ -719,8 +719,8 @@ function finishSession() {
     s.finished = true;
     S.lastWrong = wrongIds.map(Number);
     const d = s.date || today();
-    if (!s.extra && S.lastDoneDate !== today()) { S.day++; if (S.day > 64) { S.day = 1; S.cycle++; } } // 하루에 한 번만 Day 넘어감
-    S.lastDoneDate = today(); // 어제 못 끝낸 시험을 오늘 마치면 오늘 몫으로 침 (Day는 한 번만 넘어감)
+    if (!s.extra && ids.length && S.lastDoneDate !== today()) { S.day++; if (S.day > 64) { S.day = 1; S.cycle++; } } // 하루에 한 번만 Day 넘어감
+    if (ids.length) S.lastDoneDate = today(); // 어제 못 끝낸 시험을 오늘 마치면 오늘 몫으로 침 (Day는 한 번만 넘어감)
   }
   $('doneSummary').innerHTML = (s.practice ? '<p>연습 완료</p>' : `<p>Day ${s.day} ${s.extra ? '추가 풀이' : ''} 완료 · 새 단어 ${s.newcomers}개 투입</p>`) +
     `<p>정답 <b style="color:var(--ok)">${right}</b> · 오답 <b style="color:var(--bad)">${wrongIds.length}</b> / ${ids.length}문제</p>` +
@@ -804,7 +804,9 @@ $('nav').onclick = e => {
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
   renderAll();
 };
-$('startBtn').onclick = () => { dropStaleExtra(); if (S.session) { ensureToday(); return showQuestion(); } if (S.lastDoneDate === today()) return redoToday(); buildSession(); showQuestion(); };
+$('startBtn').onclick = () => { dropStaleExtra(); if (S.session) { ensureToday(); return showQuestion(); } if (S.lastDoneDate === today()) return redoToday(); buildSession();
+  if (!S.session.queue.length) { S.session = null; save(); renderAll(); return notice('시험 볼 단어가 없어요', S.words.length ? '오늘 칸에 단어가 없고, 대기 칸에서 가져올 단어도 없어요. Day는 그대로예요.' : '"단어 넣기" 탭에서 단어 파일(CSV)을 먼저 넣어주세요. Day는 그대로예요.'); }
+  showQuestion(); };
 $('moreBtn').onclick = startMore; $('moreBtn2').onclick = startMore; $('redoBtn').onclick = redoToday; $('pauseBtn').onclick = pauseQuiz;
 $('dailyN').onchange = () => { const n = parseInt($('dailyN').value); if (n >= 1) { S.settings.n = Math.min(500, n); save(); renderAll(); } };
 $('extraDayBtn').onclick = redoToday;
