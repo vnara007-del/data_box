@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>스핑크스 · 영어 암기</title>
 <meta name="claude:search" content="Leitner 7칸 방식의 영어 단어·문장 암기 시험 앱. 단어를 넣으면 64일 일정표에 따라 매일 시험을 내고, 맞히면 다음 칸, 틀리면 1칸으로 보냅니다. 7칸까지 통과한 단어는 완전 암기 목록에 쌓입니다. 플래시카드, 단어장, spaced repetition.">
+<script>
+/* 카카오톡 등 인앱 브라우저에서 열리면 크롬(외부 브라우저)으로 넘김 */
+(function(){try{var ua=navigator.userAgent||'',h=location.hostname;
+if(!/KAKAOTALK/i.test(ua)||!/github\.io$/.test(h))return;
+var u=location.href;
+if(/android/i.test(ua)){location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';}
+else{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);}
+}catch(e){}})();
+</script>
 <style>
   :root { color-scheme:light dark;
     --bg:light-dark(#eef1f7,#0f1420); --card:light-dark(#ffffff,#1a2133); --ink:light-dark(#111827,#eef2f8); --muted:light-dark(#4b5563,#a7b0c2);
@@ -115,7 +124,7 @@
 <body>
 <div id="scene" aria-hidden="true"></div>
 <header>
-  <h1><span id="logo">📘</span> 스핑크스 <span class="muted">영어 암기 · Leitner 7칸 · v7.2</span></h1><span id="sync">불러오는 중…</span>
+  <h1><span id="logo">📘</span> 스핑크스 <span class="muted">영어 암기 · Leitner 7칸 · v7.3</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
