@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>단어 암기</title>
+<title>스핑크스 · 영어 암기</title>
 <meta name="claude:search" content="Leitner 7칸 방식의 영어 단어·문장 암기 시험 앱. 단어를 넣으면 64일 일정표에 따라 매일 시험을 내고, 맞히면 다음 칸, 틀리면 1칸으로 보냅니다. 7칸까지 통과한 단어는 완전 암기 목록에 쌓입니다. 플래시카드, 단어장, spaced repetition.">
 <style>
   :root { color-scheme:light dark;
@@ -115,7 +115,7 @@
 <body>
 <div id="scene" aria-hidden="true"></div>
 <header>
-  <h1><span id="logo">📘</span> 단어 암기 <span class="muted">Leitner 7칸 · v7.1</span></h1><span id="sync">불러오는 중…</span>
+  <h1><span id="logo">📘</span> 스핑크스 <span class="muted">영어 암기 · Leitner 7칸 · v7.2</span></h1><span id="sync">불러오는 중…</span>
   <nav id="nav">
     <button data-tab="home" class="on">오늘의 시험</button>
     <button data-tab="import">단어 넣기</button>
@@ -1010,7 +1010,7 @@ $('saveSettings').onclick = () => {
   st.wrongRule = $('setWrong').value; st.mode = $('setMode').value; st.loose = $('setLoose').checked; st.autoSpeak = $('setAuto').checked; st.refill = Math.max(0, parseInt($('setRefill').value) || 0); st.box1Max = Math.max(1, parseInt($('setBox1Max').value) || 30); st.speed = parseInt($('setSpeed').value) || 3;
   save(); renderAll(); $('setMsg').textContent = '저장됨'; setTimeout(() => $('setMsg').textContent = '', 1500);
 };
-$('backupBtn').onclick = () => download(`단어암기_백업_${today()}.json`, JSON.stringify(S));
+$('backupBtn').onclick = () => download(`스핑크스_백업_${today()}.json`, JSON.stringify(S));
 $('restoreIn').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const s = JSON.parse(await f.text()); if (!s.schema || !Array.isArray(s.words)) throw 0;
